@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Side Quest Generator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,500;0,600;1,500&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink-navy:#1B2A3D;
+    --cream:#FAF6EC;
+    --cream-dim:#F1E9D6;
+    --marigold:#E8871E;
+    --marigold-dark:#B8600C;
+    --paddy:#4A7856;
+    --brick:#C4443C;
+    --text-dark:#2B2318;
+    --text-muted:#8A7F6B;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--ink-navy);
+    font-family:'Space Mono',monospace;
+    color:var(--text-dark);
+    display:flex;
+    justify-content:center;
+    padding:36px 14px 52px;
+  }
+  .wrap{width:100%;max-width:740px;}
+  .setup{
+    background:var(--cream);
+    border-radius:6px;
+    padding:26px 30px;
+    margin-bottom:20px;
+    box-shadow:0 20px 50px rgba(0,0,0,0.3);
+  }
+  .setup-title{
+    font-family:'Fraunces',serif;
+    font-style:italic;
+    font-weight:600;
+    font-size:22px;
+    color:var(--ink-navy);
+    margin:0 0 4px;
+  }
+  .setup-sub{
+    font-size:12px;
+    color:var(--text-muted);
+    margin:0 0 18px;
+    line-height:1.5;
+  }
+  .controls{
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+    align-items:center;
+  }
+  input[type=text]{
+    flex:1;
+    min-width:180px;
+    padding:11px 14px;
+    border:1.5px solid #DDD2B8;
+    border-radius:5px;
+    font-family:'Space Mono',monospace;
+    font-size:14px;
+    background:#fff;
+    color:var(--text-dark);
+  }
+  input[type=text]:focus{outline:none;border-color:var(--marigold);}
+  select{
+    padding:11px 12px;
+    border:1.5px solid #DDD2B8;
+    border-radius:5px;
+    font-family:'Space Mono',monospace;
+    font-size:13px;
+    background:#fff;
+    color:var(--text-dark);
+  }
+  button{
+    padding:11px 20px;
+    border:none;
+    border-radius:5px;
+    background:var(--ink-navy);
+    color:var(--cream);
+    font-family:'Space Mono',monospace;
+    font-size:13px;
+    letter-spacing:0.5px;
+    cursor:pointer;
+  }
+  button:hover{background:var(--marigold-dark);}
+  button:disabled{opacity:0.5;cursor:default;}
+  .status{
+    font-size:11.5px;
+    color:var(--text-muted);
+    margin-top:12px;
+    min-height:16px;
+  }
+  .error{color:var(--brick);}
+
+  .doc{
+    width:100%;
+    background:var(--cream);
+    border-radius:5px;
+    position:relative;
+    box-shadow:0 28px 70px rgba(0,0,0,0.35);
+    overflow:hidden;
+    display:none;
+  }
+  .doc.show{display:block;}
+  .perf{
+    height:16px;width:100%;
+    background:radial-gradient(circle at 12px 8px, var(--ink-navy) 6px, transparent 6.5px) repeat-x;
+    background-size:24px 16px;
+  }
+  .header{
+    padding:30px 34px 20px;
+    border-bottom:2px dashed var(--text-muted);
+    text-align:center;
+  }
+  .eyebrow{
+    font-size:12px;letter-spacing:3px;text-transform:uppercase;
+    color:var(--paddy);margin:0 0 8px;
+  }
+  h1{
+    font-family:'Fraunces',serif;font-weight:600;font-style:italic;
+    font-size:38px;margin:0 0 8px;color:var(--ink-navy);line-height:1.05;
+  }
+  .sub{font-size:13.5px;color:var(--text-muted);margin:0;line-height:1.55;}
+  .board{padding:28px 28px 8px;}
+  .grid{display:grid;gap:12px;}
+  .grid.size3{grid-template-columns:repeat(3,1fr);}
+  .grid.size5{grid-template-columns:repeat(5,1fr);}
+  .cell{
+    position:relative;aspect-ratio:1/1;background:#fff;
+    border:1.5px solid #DDD2B8;border-radius:5px;
+    display:flex;flex-direction:column;justify-content:space-between;
+    cursor:pointer;color:var(--text-dark);
+    transition:background 0.25s ease, border-color 0.25s ease;
+    user-select:none;
+  }
+  .grid.size3 .cell{padding:20px 18px;font-size:14.5px;line-height:1.4;}
+  .grid.size5 .cell{padding:9px 8px;font-size:10.5px;line-height:1.28;}
+  .cell:hover{border-color:var(--marigold);}
+  .cell.done{background:#FCEFDD;border-color:var(--marigold);}
+  .cell.free{
+    background:var(--ink-navy);color:var(--cream);
+    align-items:center;justify-content:center;text-align:center;
+    font-family:'Fraunces',serif;font-style:italic;font-weight:500;
+    cursor:default;
+  }
+  .grid.size3 .cell.free{font-size:16px;}
+  .grid.size5 .cell.free{font-size:12px;}
+  .num{font-size:10px;color:var(--text-muted);letter-spacing:1px;}
+  .tag{font-size:8.5px;color:var(--paddy);letter-spacing:0.5px;text-transform:uppercase;}
+  .cell.done .num{color:var(--marigold-dark);}
+  .stamp-svg{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;}
+  .stamp-svg path{
+    fill:none;stroke:var(--marigold-dark);stroke-width:3.5;stroke-linecap:round;
+    stroke-dasharray:230;stroke-dashoffset:230;
+  }
+  .cell.done .stamp-svg path{animation:draw 0.45s ease forwards;}
+  @keyframes draw{to{stroke-dashoffset:0;}}
+  .line-glow{outline:2.5px solid var(--brick) !important;}
+  .footer{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:20px 32px 28px;gap:14px;
+  }
+  .progress-label{font-size:12px;color:var(--text-muted);letter-spacing:0.5px;}
+  .progress-track{flex:1;height:7px;background:var(--cream-dim);border-radius:4px;overflow:hidden;}
+  .progress-fill{height:100%;background:var(--paddy);width:0%;transition:width 0.3s ease;}
+  .bingo-banner{
+    text-align:center;padding:12px;margin:0 32px 20px;
+    background:var(--brick);color:var(--cream);
+    font-family:'Fraunces',serif;font-style:italic;font-size:17px;
+    border-radius:5px;display:none;
+  }
+  .bingo-banner.show{display:block;}
+  .reset-row{text-align:center;padding:0 32px 28px;}
+  .reset-btn{
+    background:none;border:1px solid var(--text-muted);color:var(--text-muted);
+    font-family:'Space Mono',monospace;font-size:11.5px;letter-spacing:1px;
+    padding:8px 18px;border-radius:20px;cursor:pointer;
+  }
+  .reset-btn:hover{border-color:var(--brick);color:var(--brick);}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="setup">
+    <p class="setup-title">Side Quest Generator</p>
+    <p class="setup-sub">Type any city. Built on a 5-category framework — stillness, skill-under-pressure, stranger-exposure, norm-adoption, reciprocal-exchange — so every card forces real presence, not photo-ops.</p>
+    <div class="controls">
+      <input type="text" id="city" placeholder="e.g. Lisbon, Kyoto, Canggu, Mexico City">
+      <select id="size">
+        <option value="3">3×3 (one day, 8 quests + free)</option>
+        <option value="5">5×5 (deep dive, 24 quests + free)</option>
+      </select>
+      <button id="generate">Generate</button>
+    </div>
+    <div class="status" id="status"></div>
+  </div>
+
+  <div class="doc" id="doc">
+    <div class="perf"></div>
+    <div class="header">
+      <p class="eyebrow" id="eyebrow">City &middot; side quests</p>
+      <h1 id="cardTitle">Quest Card</h1>
+      <p class="sub" id="cardSub"></p>
+    </div>
+    <div class="bingo-banner" id="banner">Line cleared &mdash; go find another.</div>
+    <div class="board"><div class="grid" id="grid"></div></div>
+    <div class="footer">
+      <span class="progress-label" id="progress-label">0 / 0</span>
+      <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+    </div>
+    <div class="reset-row"><button class="reset-btn" id="reset">clear the board</button></div>
+  </div>
+
+</div>
+
+<script>
+const SYSTEM_PROMPT = `You write "side quest" bingo card tasks for cities. Every task must fall into exactly one of these five categories, and must satisfy the rules below.
+
+CATEGORIES (generate an even split across all five):
+1. Stillness dare — forces sensory presence, no stimulation, no phone.
+2. Skill-under-pressure dare — a clean, unambiguous pass/fail physical or mental feat.
+3. Stranger-exposure dare — requires a real local stranger to react to the person; can't be done alone.
+4. Norm-adoption dare — adopt a real local custom/rule as your own for the task, not just observe it.
+5. Reciprocal-exchange dare — the person must RECEIVE something (a word, a skill, a lesson, an explanation) from a local, not just give or take a photo.
+
+HARD RULES:
+- Every task must be completable in a few hours, same day, with no advance booking, no special gear, and low or no cost.
+- Every task must have a clear, checkable outcome — the person will know for certain if they did it or not.
+- No task may be satisfied by only taking a photo. A photo can accompany a task but is never sufficient alone.
+- No purely passive sightseeing ("visit," "see," "look at," "admire") — every task requires an action, a risk, or an interaction.
+- Tasks must be specific and geographically grounded to the named city — reference real neighborhoods, real local food/drink/customs, real activities that are actually available there. Do not use generic filler that could apply to any city.
+- Each task is one sentence, imperative mood, under 16 words if possible.
+- Do not repeat the same underlying action twice with different wording.
+
+OUTPUT FORMAT:
+Return ONLY valid JSON, no markdown fences, no commentary, in this exact shape:
+{"quests":[{"category":"stillness|skill|stranger|norm|reciprocal","text":"..."}]}
+Return exactly the requested number of quest objects.`;
+
+function buildUserPrompt(city, count){
+  return `City: ${city}\nGenerate exactly ${count} quests, as close to an even split across the five categories as possible given ${count} total. Return only the JSON object described in the system prompt.`;
+}
+
+async function callClaude(city, count){
+  const response = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: "claude-sonnet-4-6",
+      max_tokens: 1000,
+      system: SYSTEM_PROMPT,
+      messages: [{ role: "user", content: buildUserPrompt(city, count) }]
+    })
+  });
+  if(!response.ok){
+    throw new Error(`API error ${response.status}`);
+  }
+  const data = await response.json();
+  const textBlocks = data.content.filter(b => b.type === "text").map(b => b.text).join("\n");
+  const cleaned = textBlocks.replace(/```json|```/g, "").trim();
+  const parsed = JSON.parse(cleaned);
+  if(!parsed.quests || !Array.isArray(parsed.quests)){
+    throw new Error("Malformed response shape");
+  }
+  return parsed.quests;
+}
+
+const cityInput = document.getElementById('city');
+const sizeSelect = document.getElementById('size');
+const genBtn = document.getElementById('generate');
+const statusEl = document.getElementById('status');
+const doc = document.getElementById('doc');
+const grid = document.getElementById('grid');
+const eyebrow = document.getElementById('eyebrow');
+const cardTitle = document.getElementById('cardTitle');
+const cardSub = document.getElementById('cardSub');
+const label = document.getElementById('progress-label');
+const fill = document.getElementById('progress-fill');
+const banner = document.getElementById('banner');
+
+let state = [];
+let lines = [];
+let freeIdx = -1;
+let totalReal = 0;
+let lastLineCount = 1;
+
+function buildLines(n){
+  const out = [];
+  for(let r=0;r<n;r++) out.push(Array.from({length:n},(_,c)=>r*n+c));
+  for(let c=0;c<n;c++) out.push(Array.from({length:n},(_,r)=>r*n+c));
+  out.push(Array.from({length:n},(_,i)=>i*n+i));
+  out.push(Array.from({length:n},(_,i)=>i*n+(n-1-i)));
+  return out;
+}
+
+function checkLines(cells){
+  let count = 0;
+  cells.forEach(c=>c.classList.remove('line-glow'));
+  lines.forEach(line=>{
+    if(line.every(idx=>state[idx])){
+      count++;
+      line.forEach(idx=>cells[idx].classList.add('line-glow'));
+    }
+  });
+  if(count > lastLineCount - 1 && count > 0){
+    banner.classList.add('show');
+    setTimeout(()=>banner.classList.remove('show'), 2400);
+  }
+  lastLineCount = count + 1;
+}
+
+function render(city, size, quests){
+  const n = size;
+  const totalCells = n*n;
+  freeIdx = Math.floor(totalCells/2);
+  totalReal = totalCells - 1;
+  state = new Array(totalCells).fill(false);
+  state[freeIdx] = true;
+  lines = buildLines(n);
+  lastLineCount = 1;
+
+  grid.className = 'grid ' + (n===3 ? 'size3' : 'size5');
+  grid.innerHTML = '';
+  const cells = [];
+  let qi = 0;
+  for(let i=0;i<totalCells;i++){
+    const cell = document.createElement('div');
+    if(i === freeIdx){
+      cell.className = 'cell free';
+      cell.innerHTML = 'Free<br>your call, anything counts';
+      cell.dataset.free = "1";
+    } else {
+      const q = quests[qi++] || {category:'', text:'—'};
+      cell.className = 'cell';
+      cell.innerHTML = `<span class="tag">${q.category||''}</span><span class="txt">${q.text}</span><span class="num">${String(i+1).padStart(2,'0')}</span>
+        <svg class="stamp-svg" viewBox="0 0 100 100"><path d="M20,55 C20,30 40,15 55,20 C75,27 78,50 60,60 C42,70 20,60 25,42 C30,25 55,18 65,30"/></svg>`;
+    }
+    grid.appendChild(cell);
+    cells.push(cell);
+  }
+
+  cells.forEach((cell, idx)=>{
+    if(cell.dataset.free) return;
+    cell.addEventListener('click', ()=>{
+      state[idx] = !state[idx];
+      cell.classList.toggle('done', state[idx]);
+      updateProgress(cells);
+    });
+  });
+
+  document.getElementById('reset').onclick = ()=>{
+    cells.forEach((cell, idx)=>{
+      if(cell.dataset.free) return;
+      state[idx] = false;
+      cell.classList.remove('done');
+    });
+    lastLineCount = 1;
+    updateProgress(cells);
+  };
+
+  eyebrow.textContent = `${city} · ±5km · side quests`;
+  cardTitle.textContent = size===3 ? 'Day Quest' : 'Deep Dive Quest';
+  cardSub.textContent = size===3
+    ? 'Eight dares, one free square. Clear a line for a real memory.'
+    : 'Twenty-four dares, one free square. Chip away at it all week.';
+
+  updateProgress(cells);
+  doc.classList.add('show');
+}
+
+function updateProgress(cells){
+  const done = state.filter(Boolean).length - 1;
+  label.textContent = `${done} / ${totalReal}`;
+  fill.style.width = `${(done/totalReal)*100}%`;
+  checkLines(cells);
+}
+
+genBtn.addEventListener('click', async ()=>{
+  const city = cityInput.value.trim();
+  if(!city){
+    statusEl.textContent = 'Type a city first.';
+    statusEl.classList.add('error');
+    return;
+  }
+  const size = parseInt(sizeSelect.value, 10);
+  const count = size===3 ? 8 : 24;
+
+  genBtn.disabled = true;
+  statusEl.classList.remove('error');
+  statusEl.textContent = `Writing ${count} local dares for ${city}...`;
+  doc.classList.remove('show');
+
+  try {
+    const quests = await callClaude(city, count);
+    render(city, size, quests);
+    statusEl.textContent = `Ready — ${count} quests generated for ${city}.`;
+  } catch (err) {
+    console.error(err);
+    statusEl.textContent = 'Generation failed — try again in a moment.';
+    statusEl.classList.add('error');
+  } finally {
+    genBtn.disabled = false;
+  }
+});
+
+cityInput.addEventListener('keydown', (e)=>{
+  if(e.key === 'Enter') genBtn.click();
+});
+</script>
+</body>
+</html>
